@@ -425,6 +425,22 @@
   .plano-desc { font-size: 12.5px; color: var(--tinta-suave); margin-top: 2px; }
   .plano-preco { font-family: 'Fraunces', serif; font-size: 20px; font-weight: 700; white-space: nowrap; }
   .plano-preco small { font-family: 'Inter', sans-serif; font-size: 11px; font-weight: 600; color: var(--tinta-suave); }
+  /* ---- salvar documentos em PDF ---- */
+  #area-impressao { display: none; }
+  @media print {
+    body.imprimindo { background: #fff; padding: 0; margin: 0; }
+    body.imprimindo > *:not(#area-impressao) { display: none !important; }
+    body.imprimindo #area-impressao { display: block; color: #000; }
+    #area-impressao .folha { padding: 24px; break-after: page; }
+    #area-impressao .folha:last-child { break-after: auto; }
+    #area-impressao h1 { font-size: 24px; margin-bottom: 20px; }
+    #area-impressao .folha-lista > * { margin-bottom: 12px; }
+    #area-impressao .folha-lista * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    #area-impressao .folha-lista > div > * { break-inside: avoid; }
+    #area-impressao p { font-size: 15px; margin-bottom: 10px; }
+    #area-impressao .assinaturas { display: flex; gap: 40px; margin-top: 90px; }
+    #area-impressao .assinaturas div { flex: 1; border-top: 1px solid #000; padding-top: 6px; text-align: center; font-size: 13px; }
+  }
 </style>
 </head>
 <body>
@@ -472,17 +488,17 @@
           <div class="plano-nome">Passe de 24 horas</div>
           <div class="plano-desc">Use tudo por 24 horas</div>
         </div>
-        <div class="plano-preco">R$ 14,90</div>
+        <div class="plano-preco">R$ 9,90</div>
       </div>
       <div class="plano-card destaque-plano">
         <div>
-          <div class="plano-nome">Assinatura mensal</div>
-          <div class="plano-desc">Uso ilimitado, todo mês</div>
+          <div class="plano-nome">Plano 30 dias</div>
+          <div class="plano-desc">Uso ilimitado por 30 dias</div>
         </div>
-        <div class="plano-preco">R$ 59,90 <small>/mês</small></div>
+        <div class="plano-preco">R$ 49,90 <small>/30 dias</small></div>
       </div>
-      <button type="button" class="btn-salvar" id="btn-pagar-avulso" onclick="pagarPlano('avulso')">Comprar passe de 24h — R$ 14,90</button>
-      <button type="button" class="btn-salvar" id="btn-pagar-mensal" onclick="pagarPlano('mensal')">Assinar plano mensal — R$ 59,90</button>
+      <button type="button" class="btn-salvar" id="btn-pagar-avulso" onclick="pagarPlano('avulso')">Comprar passe de 24h — R$ 9,90</button>
+      <button type="button" class="btn-salvar" id="btn-pagar-mensal" onclick="pagarPlano('mensal')">Comprar plano de 30 dias — R$ 49,90</button>
       <p id="pagamento-msg" style="font-size:13px; color:var(--tinta-suave); text-align:center; min-height:18px;"></p>
       <button type="button" class="btn-cancelar" onclick="fecharModal('planos')">Fechar</button>
     </div>
@@ -547,7 +563,7 @@
         <div class="func-card" onclick="mostrarTela('documentos')">
           <div class="func-num">Documentos</div>
           <h3>Recibos e contratos</h3>
-          <p>Gere recibos em PDF e contratos com assinatura, prontos pra enviar.</p>
+          <p>Gere recibos e contratos e salve todos os documentos em PDF, prontos pra enviar.</p>
         </div>
         <div class="func-card" onclick="mostrarTela('estoque')">
           <div class="func-num">Estoque</div>
@@ -580,7 +596,7 @@
       <div class="precos-grid">
         <div class="plano">
           <div class="plano-nome">Serviço avulso</div>
-          <div class="plano-valor">R$ 14,90 <span>/ serviço</span></div>
+          <div class="plano-valor">R$ 9,90 <span>/ serviço</span></div>
           <div class="plano-desc">Ideal pra quem atende de vez em quando</div>
           <ul class="plano-lista">
             <li>✓ Orçamento e recibo</li>
@@ -590,8 +606,8 @@
         </div>
         <div class="plano destaque-plano">
           <span class="plano-selo">Mais escolhido</span>
-          <div class="plano-nome">Plano mensal</div>
-          <div class="plano-valor">R$ 59,90 <span>/ mês</span></div>
+          <div class="plano-nome">Plano 30 dias</div>
+          <div class="plano-valor">R$ 49,90 <span>/ 30 dias</span></div>
           <div class="plano-desc">Pra quem atende com frequência</div>
           <ul class="plano-lista">
             <li>✓ Serviços ilimitados</li>
@@ -616,7 +632,7 @@
   <section class="cta-final">
     <div class="container">
       <h2>Organize seu atendimento hoje</h2>
-      <p>Sem contrato de fidelidade. Cancele quando quiser.</p>
+      <p>Sem contrato de fidelidade e sem cobrança automática.</p>
       <button class="btn-primario" style="display:inline-block; width:auto;" onclick="entrarOuCriar(true)">Criar minha conta</button>
     </div>
   </section>
@@ -746,6 +762,10 @@
 
   <div class="secao" style="margin: 0 20px 24px;">
     <div class="secao-titulo">Clientes cadastrados</div>
+  <div style="padding:0 20px 12px; text-align:center;">
+    <button type="button" class="cliente-btn" onclick="salvarTelaPdf('lista-clientes', 'Clientes')">📥 Salvar em PDF</button>
+  </div>
+
     <div id="lista-clientes" style="display:flex; flex-direction:column; gap:10px;">
       <p class="cliente-vazio">Carregando...</p>
     </div>
@@ -780,6 +800,10 @@
   <div class="resumo-dia">
     <h1>Quarta-feira, 29</h1>
     <p>3 atendimentos marcados</p>
+  </div>
+
+  <div style="padding:0 20px 12px; text-align:center;">
+    <button type="button" class="cliente-btn" onclick="salvarTelaPdf('lista-compromissos', 'Agenda')">📥 Salvar em PDF</button>
   </div>
 
   <div class="lista" id="lista-compromissos">
@@ -818,6 +842,10 @@
     <div class="filtro-chip">Aprovados</div>
     <div class="filtro-chip">Recusados</div>
   </div>
+  <div style="padding:0 20px 12px; text-align:center;">
+    <button type="button" class="cliente-btn" onclick="salvarTelaPdf('lista-orcamentos', 'Orçamentos')">📥 Salvar em PDF</button>
+  </div>
+
 <div class="lista" id="lista-orcamentos">
   <p class="cliente-vazio">Carregando...</p>
 </div>
@@ -850,6 +878,10 @@
     <a href="#" class="acao-rapida" onclick="abrirModal('contrato'); return false;"><div class="icone">📄</div><div class="texto">Novo contrato</div></a>
   </div>
 
+  <div style="padding:0 20px 12px; text-align:center;">
+    <button type="button" class="cliente-btn" onclick="salvarPdf()">📥 Salvar todos em PDF</button>
+  </div>
+
    <div class="lista" id="lista-documentos">
     <p class="cliente-vazio">Carregando...</p>
   </div>
@@ -874,6 +906,10 @@
     <div class="kpi destaque-kpi"><div class="kpi-valor" id="kpi-est-valor">R$ 0</div><div class="kpi-label">Valor em estoque</div></div>
     <div class="kpi"><div class="kpi-valor" id="kpi-est-itens">0</div><div class="kpi-label">Itens</div></div>
     <div class="kpi"><div class="kpi-valor" id="kpi-est-baixo">0</div><div class="kpi-label">Estoque baixo</div></div>
+  </div>
+
+  <div style="padding:0 20px 12px; text-align:center;">
+    <button type="button" class="cliente-btn" onclick="salvarTelaPdf('lista-estoque', 'Estoque')">📥 Salvar em PDF</button>
   </div>
 
   <div class="lista" id="lista-estoque">
@@ -907,6 +943,10 @@
   <div class="fin-filtros">
     <div class="fin-chip ativo" id="chip-fin-mes" onclick="filtrarFinanceiro('mes')">Este mês</div>
     <div class="fin-chip" id="chip-fin-tudo" onclick="filtrarFinanceiro('tudo')">Tudo</div>
+  </div>
+
+  <div style="padding:0 20px 12px; text-align:center;">
+    <button type="button" class="cliente-btn" onclick="salvarTelaPdf('lista-financeiro', 'Financeiro')">📥 Salvar em PDF</button>
   </div>
 
   <div class="lista" id="lista-financeiro">
@@ -1723,6 +1763,7 @@ let compromissosCache = [];
             <div style="margin-top:8px; display:flex; gap:6px;">
               ${(!ehRecibo && aguardando) ? `<button type="button" class="cliente-btn" onclick="editarContrato('${d.id}')">Editar</button>` : ''}
               ${aguardando ? `<button type="button" class="cliente-btn" onclick="marcarAssinado('${d.id}')">Marcar assinado</button>` : ''}
+              <button type="button" class="cliente-btn" onclick="salvarPdf('${d.id}')">Salvar PDF</button>
               <button type="button" class="cliente-btn excluir" onclick="excluirDocumento('${d.id}')">Excluir</button>
             </div>
           </div>
@@ -1734,6 +1775,71 @@ let compromissosCache = [];
     // mantém o filtro (Todos / Recibos / Contratos) que estava selecionado
     const abaAtiva = document.querySelector('#tela-documentos .aba.ativa');
     if (abaAtiva) abaAtiva.click();
+  }
+
+  // ======== SALVAR EM PDF (usa a janela de impressão do navegador) ========
+  function folhaDocumento(d) {
+    const ehRecibo = d.tipo === 'recibo';
+    const valor = 'R$ ' + Number(d.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    const data = d.data ? String(d.data).slice(0, 10).split('-').reverse().join('/') : '';
+    const situacao = ehRecibo ? 'Pago' : (d.status === 'aguardando' ? 'Aguardando assinatura' : 'Assinado');
+    const linha = (rotulo, texto) => texto ? `<p><strong>${rotulo}:</strong> ${esc(texto)}</p>` : '';
+
+    return `
+      <section class="folha">
+        <h1>${ehRecibo ? 'Recibo Nº ' + String(d.numero || 0).padStart(4, '0') : 'Contrato'}</h1>
+        ${linha('Cliente', d.cliente)}
+        ${linha('Descrição', d.descricao)}
+        ${linha('Valor', d.valor ? valor : '')}
+        ${linha('Forma de pagamento', d.forma_pagamento)}
+        ${linha('Data', data)}
+        ${linha('Situação', situacao)}
+        <div class="assinaturas">
+          <div>Prestador</div>
+          ${ehRecibo ? '' : '<div>Cliente</div>'}
+        </div>
+      </section>`;
+  }
+
+  function abrirImpressao(html) {
+    let area = document.getElementById('area-impressao');
+    if (!area) {
+      area = document.createElement('div');
+      area.id = 'area-impressao';
+      document.body.appendChild(area);
+    }
+    area.innerHTML = html;
+    document.body.classList.add('imprimindo');
+    window.addEventListener('afterprint', () => document.body.classList.remove('imprimindo'), { once: true });
+    window.print();
+  }
+
+  // Salva em PDF a listagem de uma tela, sem os botões
+  function salvarTelaPdf(idLista, nome) {
+    const lista = document.getElementById(idLista);
+    const copia = lista.cloneNode(true);
+    copia.removeAttribute('id');
+    copia.querySelectorAll('button, input, select').forEach(el => el.remove());
+    if (!copia.textContent.trim() || copia.querySelector('.cliente-vazio')) {
+      alert('Nada para salvar nesta tela.');
+      return;
+    }
+    // na tela Financeiro (e outras com totais), leva os totais junto
+    const totais = lista.closest('.tela').querySelector('.kpis');
+    abrirImpressao(`<section class="folha-lista"><h1>${nome}</h1>${totais ? totais.outerHTML.replace(/ id="[^"]*"/g, '') : ''}${copia.outerHTML}</section>`);
+  }
+
+  function salvarPdf(id) {
+    const aba = document.querySelector('#tela-documentos .aba.ativa');
+    const filtro = aba && aba.textContent.trim() === 'Recibos' ? 'recibo'
+                 : aba && aba.textContent.trim() === 'Contratos' ? 'contrato' : null;
+    const lista = documentosCache.filter(d => id ? String(d.id) === String(id) : (!filtro || d.tipo === filtro));
+    if (!lista.length) {
+      alert('Nenhum documento para salvar.');
+      return;
+    }
+
+    abrirImpressao(lista.map(folhaDocumento).join(''));
   }
 
   async function marcarAssinado(id) {
@@ -2366,7 +2472,7 @@ let compromissosCache = [];
     const quando = fim.toLocaleString('pt-BR', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'});
     faixa.className = 'liberado';
     faixa.style.display = 'flex';
-    faixa.textContent = (acessoAtual.tipo === 'assinatura' ? '✅ Assinatura ativa até ' : '⏱ Passe ativo até ') + quando;
+    faixa.textContent = (acessoAtual.tipo === 'assinatura' ? '✅ Plano ativo até ' : '⏱ Passe ativo até ') + quando;
   }
 
   async function carregarAcesso() {
