@@ -433,6 +433,7 @@
     body.imprimindo #area-impressao { display: block; color: #000; }
     #area-impressao .folha { padding: 24px; break-after: page; }
     #area-impressao .folha:last-child { break-after: auto; }
+    #area-impressao .prestador { font-size: 13px; line-height: 1.6; border-bottom: 1px solid #000; padding-bottom: 12px; margin-bottom: 20px; }
     #area-impressao h1 { font-size: 24px; margin-bottom: 20px; }
     #area-impressao .folha-lista > * { margin-bottom: 12px; }
     #area-impressao .folha-lista * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -876,6 +877,7 @@
   <div class="acoes-rapidas">
     <a href="#" class="acao-rapida" onclick="abrirModal('recibo'); return false;"><div class="icone">🧾</div><div class="texto">Novo recibo</div></a>
     <a href="#" class="acao-rapida" onclick="abrirModal('contrato'); return false;"><div class="icone">📄</div><div class="texto">Novo contrato</div></a>
+    <a href="#" class="acao-rapida" onclick="abrirMeusDados(); return false;"><div class="icone">👤</div><div class="texto">Meus dados</div></a>
   </div>
 
   <div style="padding:0 20px 12px; text-align:center;">
@@ -1056,6 +1058,42 @@
       </div>
       <button type="submit" class="btn-salvar">Enviar orçamento</button>
       <button type="button" class="btn-cancelar" onclick="fecharModal('orcamento')">Cancelar</button>
+    </form>
+  </div>
+</div>
+
+<!-- ========================= MODAL: MEUS DADOS ========================= -->
+<div class="modal-overlay" id="modal-perfil">
+  <div class="modal-box">
+    <div class="modal-topo">
+      <h2>Meus dados</h2>
+      <button type="button" class="modal-fechar" onclick="fecharModal('perfil')">✕</button>
+    </div>
+    <form id="form-perfil">
+      <div class="secao">
+        <div class="secao-titulo">Saem nos seus recibos e contratos</div>
+        <div class="campo">
+          <label for="perfil-nome">Nome ou razão social</label>
+          <input type="text" id="perfil-nome" placeholder="Ex: João da Silva" required>
+        </div>
+        <div class="campo">
+          <label for="perfil-documento">CPF ou CNPJ</label>
+          <input type="text" id="perfil-documento" placeholder="000.000.000-00" required>
+        </div>
+        <div class="campo">
+          <label for="perfil-telefone">Telefone / WhatsApp</label>
+          <input type="text" id="perfil-telefone" placeholder="(00) 00000-0000">
+        </div>
+        <div class="campo">
+          <label for="perfil-endereco">Endereço</label>
+          <input type="text" id="perfil-endereco" placeholder="Rua, número, bairro">
+        </div>
+        <div class="campo">
+          <label for="perfil-cidade">Cidade / UF</label>
+          <input type="text" id="perfil-cidade" placeholder="Ex: Planaltina de Goiás - GO">
+        </div>
+      </div>
+      <button type="submit" class="btn-salvar">Salvar meus dados</button>
     </form>
   </div>
 </div>
@@ -1778,6 +1816,48 @@ let compromissosCache = [];
   }
 
   // ======== SALVAR EM PDF (usa a janela de impressão do navegador) ========
+  // ======== MEUS DADOS (prestador) ========
+  const CAMPOS_PERFIL = ['nome', 'documento', 'telefone', 'endereco', 'cidade'];
+  let perfilAtual = null;
+
+  // devolve false se não conseguiu ler o banco
+  async function carregarPerfil() {
+    const { data, error } = await supabaseClient.from('perfis').select('*').limit(1);
+    if (error) {
+      console.error(error);
+      perfilAtual = null;
+      return false;
+    }
+    perfilAtual = (data && data[0]) || null;
+    return true;
+  }
+
+  async function abrirMeusDados() {
+    if (!(await carregarPerfil())) {
+      alert('Não foi possível carregar seus dados. Tente de novo.');
+      return;
+    }
+    CAMPOS_PERFIL.forEach(c => {
+      document.getElementById('perfil-' + c).value = (perfilAtual && perfilAtual[c]) || '';
+    });
+    abrirModal('perfil');
+  }
+
+  document.getElementById('form-perfil').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const dados = {};
+    CAMPOS_PERFIL.forEach(c => { dados[c] = document.getElementById('perfil-' + c).value.trim(); });
+    const { error } = await supabaseClient.from('perfis').upsert(dados, { onConflict: 'user_id' });
+    if (error) {
+      alert('Erro ao salvar seus dados: ' + error.message);
+      console.error(error);
+      return;
+    }
+    perfilAtual = dados;
+    alert('Dados salvos com sucesso!');
+    fecharModal('perfil');
+  });
+
   function folhaDocumento(d) {
     const ehRecibo = d.tipo === 'recibo';
     const valor = 'R$ ' + Number(d.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
@@ -1785,9 +1865,21 @@ let compromissosCache = [];
     const situacao = ehRecibo ? 'Pago' : (d.status === 'aguardando' ? 'Aguardando assinatura' : 'Assinado');
     const linha = (rotulo, texto) => texto ? `<p><strong>${rotulo}:</strong> ${esc(texto)}</p>` : '';
 
+    const eu = perfilAtual || {};
+    const prestador = eu.nome ? `<div class="prestador">
+          <strong>${esc(eu.nome)}</strong><br>
+          ${[eu.documento && 'CPF/CNPJ: ' + eu.documento, eu.telefone].filter(Boolean).map(esc).join(' · ')}<br>
+          ${[eu.endereco, eu.cidade].filter(Boolean).map(esc).join(' · ')}
+        </div>` : '';
+    const declaracao = (ehRecibo && d.valor)
+      ? `<p>Recebi de <strong>${esc(d.cliente)}</strong> a quantia de <strong>${valor}</strong>${d.descricao ? ', referente a ' + esc(d.descricao) : ''}.</p>`
+      : '';
+
     return `
       <section class="folha">
+        ${prestador}
         <h1>${ehRecibo ? 'Recibo Nº ' + String(d.numero || 0).padStart(4, '0') : 'Contrato'}</h1>
+        ${declaracao}
         ${linha('Cliente', d.cliente)}
         ${linha('Descrição', d.descricao)}
         ${linha('Valor', d.valor ? valor : '')}
@@ -1795,7 +1887,7 @@ let compromissosCache = [];
         ${linha('Data', data)}
         ${linha('Situação', situacao)}
         <div class="assinaturas">
-          <div>Prestador</div>
+          <div>${eu.nome ? esc(eu.nome) : 'Prestador'}</div>
           ${ehRecibo ? '' : '<div>Cliente</div>'}
         </div>
       </section>`;
@@ -1829,7 +1921,7 @@ let compromissosCache = [];
     abrirImpressao(`<section class="folha-lista"><h1>${nome}</h1>${totais ? totais.outerHTML.replace(/ id="[^"]*"/g, '') : ''}${copia.outerHTML}</section>`);
   }
 
-  function salvarPdf(id) {
+  async function salvarPdf(id) {
     const aba = document.querySelector('#tela-documentos .aba.ativa');
     const filtro = aba && aba.textContent.trim() === 'Recibos' ? 'recibo'
                  : aba && aba.textContent.trim() === 'Contratos' ? 'contrato' : null;
@@ -1839,6 +1931,7 @@ let compromissosCache = [];
       return;
     }
 
+    await carregarPerfil();
     abrirImpressao(lista.map(folhaDocumento).join(''));
   }
 
@@ -2544,7 +2637,7 @@ let compromissosCache = [];
 
   // bloqueia o envio dos formulários sem plano ativo
   document.addEventListener('submit', function(e) {
-    const ids = ['form-cliente', 'form-orcamento', 'form-compromisso', 'form-recibo', 'form-contrato', 'form-estoque', 'form-financeiro'];
+    const ids = ['form-cliente', 'form-orcamento', 'form-compromisso', 'form-recibo', 'form-contrato', 'form-estoque', 'form-financeiro', 'form-perfil'];
     if (ids.includes(e.target.id) && !acessoAtivo()) {
       e.preventDefault();
       e.stopPropagation();
