@@ -196,8 +196,9 @@
   .campo:last-child { margin-bottom: 0; }
   .campo label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--tinta); }
   .campo label .opcional { font-weight: 400; color: var(--tinta-suave); font-size: 12px; }
-  .campo input, .campo select { width: 100%; font-family: 'Inter', sans-serif; font-size: 15px; padding: 13px 14px; border: 1.5px solid var(--borda); border-radius: 10px; background: var(--fundo-card); color: var(--tinta); }
-  .campo input:focus, .campo select:focus { outline: none; border-color: var(--azul-claro); box-shadow: 0 0 0 3px rgba(95, 194, 232, 0.18); }
+  .campo textarea { resize: vertical; line-height: 1.5; }
+  .campo input, .campo select, .campo textarea { width: 100%; font-family: 'Inter', sans-serif; font-size: 15px; padding: 13px 14px; border: 1.5px solid var(--borda); border-radius: 10px; background: var(--fundo-card); color: var(--tinta); }
+  .campo input:focus, .campo select:focus, .campo textarea:focus { outline: none; border-color: var(--azul-claro); box-shadow: 0 0 0 3px rgba(95, 194, 232, 0.18); }
   .campo input::placeholder { color: #B8BAC2; }
   .linha-dupla { display: grid; grid-template-columns: 1fr; gap: 16px; }
   .bloco-pf, .bloco-pj { display: none; }
@@ -434,6 +435,7 @@
     #area-impressao .folha { padding: 24px; break-after: page; }
     #area-impressao .folha:last-child { break-after: auto; }
     #area-impressao .prestador { font-size: 13px; line-height: 1.6; border-bottom: 1px solid #000; padding-bottom: 12px; margin-bottom: 20px; }
+    #area-impressao .clausulas { white-space: pre-wrap; font-size: 14px; line-height: 1.6; margin-top: 20px; }
     #area-impressao h1 { font-size: 24px; margin-bottom: 20px; }
     #area-impressao .folha-lista > * { margin-bottom: 12px; }
     #area-impressao .folha-lista * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -1158,6 +1160,10 @@
         <div class="campo">
           <label for="con-valor">Valor (R$) <span class="opcional">(opcional)</span></label>
           <input type="text" id="con-valor" placeholder="Ex: 1.450,00" inputmode="decimal">
+        </div>
+        <div class="campo">
+          <label for="con-clausulas">Cláusulas <span class="opcional">(opcional)</span></label>
+          <textarea id="con-clausulas" rows="10" placeholder="1. OBJETO: ...&#10;2. PAGAMENTO: ...&#10;3. PRAZO: ..."></textarea>
         </div>
       </div>
       <button type="submit" class="btn-salvar">Criar contrato</button>
@@ -1886,6 +1892,7 @@ let compromissosCache = [];
         ${linha('Forma de pagamento', d.forma_pagamento)}
         ${linha('Data', data)}
         ${linha('Situação', situacao)}
+        ${(!ehRecibo && d.clausulas) ? `<div class="clausulas">${esc(d.clausulas)}</div>` : ''}
         <div class="assinaturas">
           <div>${eu.nome ? esc(eu.nome) : 'Prestador'}</div>
           ${ehRecibo ? '' : '<div>Cliente</div>'}
@@ -2003,6 +2010,7 @@ let compromissosCache = [];
       cliente: cliente,
       descricao: document.getElementById('con-titulo').value,
       valor: valorTexto ? lerValor(valorTexto) : null,
+      clausulas: document.getElementById('con-clausulas').value.trim() || null,
       status: 'aguardando'
     };
 
@@ -2373,6 +2381,7 @@ let compromissosCache = [];
     document.getElementById('con-cliente').value = d.cliente || '';
     document.getElementById('con-titulo').value = d.descricao || '';
     document.getElementById('con-valor').value = d.valor != null ? valorParaCampo(d.valor) : '';
+    document.getElementById('con-clausulas').value = d.clausulas || '';
     entrarEdicao('contrato', d.id, 'contrato');
   }
   // ======== LOGIN (Supabase Auth) ========
