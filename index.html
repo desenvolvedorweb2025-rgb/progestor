@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ProGestor — Menos papelada, mais atendimento</title>
+<title>ProGestor — Menos papelada, mais atendimento e organização</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -790,19 +790,11 @@
     </div>
   </div>
 
-  <div class="semana">
-    <div class="dia-chip"><div class="dia-nome">Seg</div><div class="dia-num">27</div><div class="bolinha"></div></div>
-    <div class="dia-chip tem-evento"><div class="dia-nome">Ter</div><div class="dia-num">28</div><div class="bolinha"></div></div>
-    <div class="dia-chip ativo tem-evento"><div class="dia-nome">Qua</div><div class="dia-num">29</div><div class="bolinha"></div></div>
-    <div class="dia-chip tem-evento"><div class="dia-nome">Qui</div><div class="dia-num">30</div><div class="bolinha"></div></div>
-    <div class="dia-chip"><div class="dia-nome">Sex</div><div class="dia-num">31</div><div class="bolinha"></div></div>
-    <div class="dia-chip"><div class="dia-nome">Sáb</div><div class="dia-num">01</div><div class="bolinha"></div></div>
-    <div class="dia-chip"><div class="dia-nome">Dom</div><div class="dia-num">02</div><div class="bolinha"></div></div>
-  </div>
+  <div class="semana" id="agenda-semana"></div>
 
   <div class="resumo-dia">
-    <h1>Quarta-feira, 29</h1>
-    <p>3 atendimentos marcados</p>
+    <h1 id="agenda-dia">Agenda</h1>
+    <p id="agenda-resumo"></p>
   </div>
 
   <div style="padding:0 20px 12px; text-align:center;">
@@ -1683,6 +1675,7 @@ let compromissosCache = [];
  
     if (compromissosCache.length === 0) {
       container.innerHTML = '<p class="cliente-vazio">Nenhum compromisso cadastrado ainda.</p>';
+      desenharSemana();
       return;
     }
  
@@ -1693,7 +1686,7 @@ let compromissosCache = [];
       const dataFormatada = c.data ? new Date(c.data + 'T00:00:00').toLocaleDateString('pt-BR', {day: '2-digit', month: '2-digit'}) : '';
  
       return `
-        <div class="compromisso ${statusClasse}">
+        <div class="compromisso ${statusClasse}" data-dia="${c.data || ''}">
           <div class="compromisso-hora"><div class="hora">${horaFormatada}</div><div class="duracao">${dataFormatada}</div></div>
           <div class="compromisso-linha"></div>
           <div class="compromisso-corpo">
@@ -1708,8 +1701,53 @@ let compromissosCache = [];
         </div>
       `;
     }).join('');
+    desenharSemana();
   }
  
+  // ======== SEMANA DA AGENDA ========
+  let diaSelecionado = null; // null = mostra todos os compromissos
+
+  function isoDoDia(d) {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function desenharSemana() {
+    const hoje = new Date();
+    const segunda = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - ((hoje.getDay() + 6) % 7));
+    const dias = [0, 1, 2, 3, 4, 5, 6].map(n => new Date(segunda.getFullYear(), segunda.getMonth(), segunda.getDate() + n));
+    // se a semana virou, o dia escolhido deixa de valer
+    if (diaSelecionado && !dias.some(d => isoDoDia(d) === diaSelecionado)) diaSelecionado = null;
+    const marcado = diaSelecionado || isoDoDia(hoje);
+    const nomes = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+
+    document.getElementById('agenda-semana').innerHTML = dias.map((d, n) => {
+      const iso = isoDoDia(d);
+      const classes = (iso === marcado ? ' ativo' : '') + (compromissosCache.some(c => c.data === iso) ? ' tem-evento' : '');
+      return `<div class="dia-chip${classes}" onclick="escolherDia('${iso}')"><div class="dia-nome">${nomes[n]}</div><div class="dia-num">${String(d.getDate()).padStart(2, '0')}</div><div class="bolinha"></div></div>`;
+    }).join('');
+
+    const texto = new Date(marcado + 'T00:00:00').toLocaleDateString('pt-BR', {weekday: 'long', day: 'numeric', month: 'long'});
+    document.getElementById('agenda-dia').textContent = texto.charAt(0).toUpperCase() + texto.slice(1);
+    const total = compromissosCache.filter(c => c.data === marcado).length;
+    const quantos = total === 0 ? 'Nenhum atendimento marcado' : total === 1 ? '1 atendimento marcado' : total + ' atendimentos marcados';
+    document.getElementById('agenda-resumo').textContent =
+      quantos + (diaSelecionado ? ' · toque no dia de novo para ver todos' : ' · toque em um dia para filtrar');
+
+    const lista = document.getElementById('lista-compromissos');
+    lista.querySelectorAll('.dia-vazio').forEach(el => el.remove());
+    lista.querySelectorAll('.compromisso').forEach(card => {
+      card.style.display = (!diaSelecionado || card.dataset.dia === diaSelecionado) ? '' : 'none';
+    });
+    if (diaSelecionado && total === 0 && compromissosCache.length) {
+      lista.insertAdjacentHTML('beforeend', '<p class="cliente-vazio dia-vazio">Nenhum compromisso neste dia.</p>');
+    }
+  }
+
+  function escolherDia(iso) {
+    diaSelecionado = diaSelecionado === iso ? null : iso;
+    desenharSemana();
+  }
+
   async function excluirCompromisso(id) {
     if (!confirm('Tem certeza que deseja excluir este compromisso?')) return;
  
