@@ -384,6 +384,15 @@
     justify-content: center;
   }
   .modal-overlay.aberto { display: flex; }
+  #modal-legal { z-index: 10000; }
+  #modal-legal .legal-texto { padding: 4px 20px 28px; font-size: 14px; line-height: 1.6; color: var(--tinta); }
+  #modal-legal .legal-texto h3 { font-family: 'Fraunces', serif; font-size: 16px; margin: 20px 0 6px; }
+  #modal-legal .legal-texto p, #modal-legal .legal-texto li { margin-bottom: 6px; }
+  #modal-legal .legal-texto ul { padding-left: 20px; }
+  #modal-legal .legal-data { font-size: 12.5px; color: var(--tinta-suave); }
+  .link-legal { background: none; border: none; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
+  #login-aceite { display: none; text-align: center; font-size: 12.5px; color: var(--tinta-suave); line-height: 1.5; }
+  .plano .plano-desc { color: inherit; opacity: 0.8; }
   .modal-box {
     background: var(--fundo);
     width: 100%;
@@ -475,6 +484,7 @@
       <button type="submit" class="btn-salvar" id="btn-login">Entrar</button>
       <button type="button" id="login-voltar" class="btn-cancelar" onclick="mostrarLogin(false)">← Voltar ao início</button>
       <button type="button" id="login-alternar">Ainda não tem conta? Criar conta</button>
+      <p id="login-aceite">Ao criar a conta, você concorda com os <button type="button" class="link-legal" onclick="abrirLegal('termos')">Termos de Uso</button> e a <button type="button" class="link-legal" onclick="abrirLegal('privacidade')">Política de Privacidade</button>.</p>
     </form>
     <form id="form-nova-senha" style="display:none;">
       <div id="nova-erro" class="login-aviso"></div>
@@ -494,6 +504,67 @@
 
 <!-- ========================= FAIXA DE ACESSO ========================= -->
 <div id="faixa-acesso"></div>
+
+<!-- ========================= MODAL: TERMOS E PRIVACIDADE ========================= -->
+<div class="modal-overlay" id="modal-legal">
+  <div class="modal-box">
+    <div class="modal-topo">
+      <h2 id="legal-titulo">Termos de Uso</h2>
+      <button type="button" class="modal-fechar" onclick="fecharLegal()">✕</button>
+    </div>
+    <div class="legal-texto" id="legal-termos">
+      <p class="legal-data">Última atualização: 06/12/2026</p>
+      <h3>1. O que é o ProGestor</h3>
+      <p>O ProGestor é um sistema online para autônomos e pequenas empresas organizarem clientes, agenda, orçamentos, recibos, contratos, estoque e financeiro. O serviço é oferecido por Suporte ProGestor.</p>
+      <h3>2. Sua conta</h3>
+      <p>Para usar o sistema você cria uma conta com e-mail e senha. Você é responsável por manter a senha em segurança e por tudo o que for feito na sua conta.</p>
+      <h3>3. Planos e pagamento</h3>
+      <ul>
+        <li><b>Passe de 24 horas:</b> R$ 9,90, com acesso completo por 24 horas.</li>
+        <li><b>Plano 30 dias:</b> R$ 49,90, com acesso completo por 30 dias.</li>
+        <li>O pagamento é feito pelo Mercado Pago. Não há renovação nem cobrança automática: quando o prazo acaba, você decide se quer comprar de novo.</li>
+        <li>Sem plano ativo, você consegue ver seus dados, mas não consegue criar, editar ou excluir.</li>
+      </ul>
+      <h3>4. Cancelamento e reembolso</h3>
+      <p>Como a compra é feita pela internet, você pode pedir o cancelamento e o reembolso em até 7 dias após a compra, conforme o Código de Defesa do Consumidor. Peça pelo e-mail deusejustica10@gmail.com.</p>
+      <h3>5. Seus documentos</h3>
+      <p>Os orçamentos, recibos e contratos gerados pelo ProGestor são modelos para facilitar o seu trabalho. Você é responsável pelo conteúdo que escreve neles e por conferir se atendem à sua necessidade. O ProGestor não presta aconselhamento jurídico, contábil ou fiscal.</p>
+      <h3>6. Uso correto</h3>
+      <p>Não use o sistema para atividades ilegais, para tentar invadir contas de outras pessoas ou para prejudicar o funcionamento do serviço.</p>
+      <h3>7. Disponibilidade</h3>
+      <p>Trabalhamos para o sistema ficar disponível, mas ele pode ter interrupções para manutenção ou por falhas de serviços de terceiros. Recomendamos salvar em PDF os documentos importantes.</p>
+      <h3>8. Encerramento</h3>
+      <p>Você pode pedir a exclusão da sua conta a qualquer momento. Podemos suspender contas usadas de forma indevida.</p>
+      <h3>9. Mudanças e contato</h3>
+      <p>Podemos atualizar estes termos. A data de atualização fica sempre no topo. Dúvidas: deusejustica10@gmail.com.</p>
+    </div>
+    <div class="legal-texto" id="legal-privacidade" style="display:none;">
+      <p class="legal-data">Última atualização: 06/12/2026</p>
+      <h3>1. Quem cuida dos seus dados</h3>
+      <p>O responsável pelos dados é Suporte ProGestor. Contato: deusejustica10@gmail.com.</p>
+      <h3>2. Quais dados guardamos</h3>
+      <ul>
+        <li><b>Da sua conta:</b> e-mail e senha (a senha é guardada de forma protegida, nunca em texto aberto).</li>
+        <li><b>O que você cadastra:</b> seus clientes, agenda, orçamentos, documentos, estoque, financeiro e os seus dados de prestador (nome, documento, telefone e endereço), usados nos recibos e contratos.</li>
+        <li><b>Da compra:</b> o código do pagamento e o período de acesso liberado.</li>
+      </ul>
+      <h3>3. Pagamentos</h3>
+      <p>Os pagamentos são processados pelo Mercado Pago. O ProGestor <b>não vê nem guarda</b> número de cartão ou senha de pagamento.</p>
+      <h3>4. Para que usamos</h3>
+      <p>Usamos seus dados apenas para o sistema funcionar: entrar na conta, mostrar suas informações, gerar seus documentos e liberar o plano comprado. Não vendemos seus dados e não os usamos para publicidade.</p>
+      <h3>5. Com quem os dados passam</h3>
+      <p>Para o sistema funcionar, usamos serviços de terceiros: Supabase (armazenamento dos dados e login), Mercado Pago (pagamento) e GitHub Pages (hospedagem do site). Seus dados só são compartilhados com eles para essa finalidade.</p>
+      <h3>6. Dados dos seus clientes</h3>
+      <p>Os dados dos seus clientes que você cadastra são de sua responsabilidade. Use-os apenas para o seu atendimento e peça autorização quando for necessário.</p>
+      <h3>7. Seus direitos (LGPD)</h3>
+      <p>Você pode pedir a qualquer momento: acesso aos seus dados, correção, exclusão da conta e dos dados, e informações sobre o uso deles. Peça pelo e-mail deusejustica10@gmail.com.</p>
+      <h3>8. Por quanto tempo guardamos</h3>
+      <p>Mantemos seus dados enquanto sua conta existir. Se você pedir a exclusão, apagamos a conta e os dados cadastrados, exceto o que a lei exigir que seja guardado.</p>
+      <h3>9. Segurança</h3>
+      <p>Cada conta só enxerga os próprios dados. Mesmo assim, nenhum sistema é 100% imune a falhas; por isso, mantenha sua senha segura.</p>
+    </div>
+  </div>
+</div>
 
 <!-- ========================= MODAL: PLANOS ========================= -->
 <div class="modal-overlay" id="modal-planos">
@@ -650,7 +721,10 @@
   </section>
 
   <footer class="rodape">
-    <div class="container">© 2026 ProGestor — feito para autônomos e pequenas empresas de todo o Brasil</div>
+    <div class="container">© 2026 ProGestor — feito para autônomos e pequenas empresas de todo o Brasil<br>
+      <button type="button" class="link-legal" onclick="abrirLegal('termos')">Termos de Uso</button> ·
+      <button type="button" class="link-legal" onclick="abrirLegal('privacidade')">Política de Privacidade</button> ·
+      Suporte: deusejustica10@gmail.com</div>
   </footer>
 </div>
 
@@ -1349,6 +1423,14 @@
       secao.style.display = temVisivel ? 'block' : 'none';
     });
   }
+
+  function abrirLegal(qual) {
+    document.getElementById('legal-termos').style.display = qual === 'termos' ? '' : 'none';
+    document.getElementById('legal-privacidade').style.display = qual === 'privacidade' ? '' : 'none';
+    document.getElementById('legal-titulo').textContent = qual === 'termos' ? 'Termos de Uso' : 'Política de Privacidade';
+    document.getElementById('modal-legal').classList.add('aberto');
+  }
+  function fecharLegal() { document.getElementById('modal-legal').classList.remove('aberto'); }
 
   function abrirModal(tipo) {
     if (tipo === 'financeiro') {
@@ -2479,6 +2561,7 @@ let compromissosCache = [];
     document.querySelector('#tela-login .login-sub').textContent = cadastro ? 'Crie sua conta (mínimo 6 caracteres na senha)' : 'Entre com seu e-mail e senha';
     document.getElementById('campo-confirmar').style.display = cadastro ? 'block' : 'none';
     document.getElementById('login-esqueci').style.display = cadastro ? 'none' : '';
+    document.getElementById('login-aceite').style.display = cadastro ? 'block' : 'none';
     document.getElementById('login-senha').autocomplete = cadastro ? 'new-password' : 'current-password';
     document.getElementById('btn-login').textContent = cadastro ? 'Criar conta' : 'Entrar';
     document.getElementById('login-alternar').textContent = cadastro ? 'Já tem conta? Entrar' : 'Ainda não tem conta? Criar conta';
