@@ -411,7 +411,11 @@
   #tela-login form { display: flex; flex-direction: column; gap: 16px; }
   #login-erro { display: none; background: rgba(184, 67, 62, 0.12); border: 1px solid rgba(184, 67, 62, 0.3); color: var(--recusado); font-size: 13px; font-weight: 600; padding: 10px 14px; border-radius: 10px; }
   #login-erro.ativo { display: block; }
+  #nova-erro { display: none; background: rgba(184, 67, 62, 0.12); border: 1px solid rgba(184, 67, 62, 0.3); color: var(--recusado); font-size: 13px; font-weight: 600; padding: 10px 14px; border-radius: 10px; }
+  #nova-erro.ativo { display: block; }
   #login-erro.info { background: rgba(46, 125, 80, 0.12); border-color: rgba(46, 125, 80, 0.3); color: #2e7d50; }
+  #login-esqueci { background: none; border: none; color: var(--tinta-suave); font-size: 13px; font-weight: 600; cursor: pointer; text-align: right; padding: 0; margin-top: -6px; text-decoration: underline; align-self: flex-end; }
+  #login-esqueci:disabled { opacity: .5; cursor: default; }
   #login-alternar { background: none; border: none; color: var(--tinta-suave); font-size: 13.5px; font-weight: 600; cursor: pointer; text-align: center; padding: 6px; text-decoration: underline; }
   .btn-sair { font-size: 13px; font-weight: 700; padding: 8px 14px; border-radius: 100px; border: 1px solid var(--borda); background: var(--fundo-card); color: var(--tinta); cursor: pointer; font-family: 'Inter', sans-serif; margin-left: 8px; }
 
@@ -463,6 +467,7 @@
         <label for="login-senha">Senha</label>
         <input type="password" id="login-senha" autocomplete="current-password" placeholder="Sua senha" required>
       </div>
+      <button type="button" id="login-esqueci">Esqueci minha senha</button>
       <div class="campo" id="campo-confirmar" style="display:none;">
         <label for="login-senha2">Repita a senha</label>
         <input type="password" id="login-senha2" autocomplete="new-password" placeholder="Repita a senha">
@@ -470,6 +475,19 @@
       <button type="submit" class="btn-salvar" id="btn-login">Entrar</button>
       <button type="button" id="login-voltar" class="btn-cancelar" onclick="mostrarLogin(false)">← Voltar ao início</button>
       <button type="button" id="login-alternar">Ainda não tem conta? Criar conta</button>
+    </form>
+    <form id="form-nova-senha" style="display:none;">
+      <div id="nova-erro" class="login-aviso"></div>
+      <div class="campo">
+        <label for="nova-senha">Nova senha</label>
+        <input type="password" id="nova-senha" autocomplete="new-password" placeholder="Mínimo 6 caracteres" required>
+      </div>
+      <div class="campo">
+        <label for="nova-senha2">Repita a nova senha</label>
+        <input type="password" id="nova-senha2" autocomplete="new-password" placeholder="Repita a senha" required>
+      </div>
+      <button type="submit" class="btn-salvar" id="btn-nova-senha">Salvar nova senha</button>
+      <button type="button" class="btn-cancelar" onclick="sairDoSistema()">Cancelar</button>
     </form>
   </div>
 </div>
@@ -1362,6 +1380,7 @@
 <script>
   const SUPABASE_URL = "https://qpnvmmusnzortasvzyag.supabase.co";
   const SUPABASE_KEY = "sb_publishable_gESiBdkzZfxtVdsNzaznhg_hv0SKqtU";
+  const chegouPorLinkDeSenha = /type=recovery/.test(location.hash);
   const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
   let clientesCache = [];
@@ -2468,6 +2487,7 @@ let compromissosCache = [];
     modoCadastro = cadastro;
     document.querySelector('#tela-login .login-sub').textContent = cadastro ? 'Crie sua conta (mínimo 6 caracteres na senha)' : 'Entre com seu e-mail e senha';
     document.getElementById('campo-confirmar').style.display = cadastro ? 'block' : 'none';
+    document.getElementById('login-esqueci').style.display = cadastro ? 'none' : '';
     document.getElementById('login-senha').autocomplete = cadastro ? 'new-password' : 'current-password';
     document.getElementById('btn-login').textContent = cadastro ? 'Criar conta' : 'Entrar';
     document.getElementById('login-alternar').textContent = cadastro ? 'Já tem conta? Entrar' : 'Ainda não tem conta? Criar conta';
@@ -2476,6 +2496,68 @@ let compromissosCache = [];
   }
   document.getElementById('login-alternar').addEventListener('click', function() {
     definirModoLogin(!modoCadastro);
+  });
+
+  const URL_SITE = 'https://desenvolvedorweb2025-rgb.github.io/progestor/';
+
+  document.getElementById('login-esqueci').addEventListener('click', async function() {
+    const erro = document.getElementById('login-erro');
+    const botao = this;
+    erro.classList.remove('ativo', 'info');
+    const email = document.getElementById('login-email').value.trim();
+    if (!email) {
+      erro.textContent = 'Digite seu e-mail no campo acima e toque em "Esqueci minha senha" de novo.';
+      erro.classList.add('ativo');
+      return;
+    }
+    botao.disabled = true;
+    const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo: URL_SITE });
+    botao.disabled = false;
+    if (error) {
+      const msg = String(error.message || '').toLowerCase();
+      erro.textContent = (msg.includes('rate limit') || msg.includes('too many') || msg.includes('seconds'))
+        ? 'Aguarde um minuto antes de pedir outro e-mail.'
+        : 'Não foi possível enviar o e-mail agora. Tente novamente.';
+      erro.classList.add('ativo');
+      console.error(error);
+      return;
+    }
+    erro.textContent = 'Se este e-mail tem conta, enviamos um link para criar uma nova senha. Olhe também a caixa de spam.';
+    erro.classList.add('ativo', 'info');
+  });
+
+  // tela "criar nova senha" (aparece quando a pessoa clica no link do e-mail)
+  function mostrarNovaSenha() {
+    document.getElementById('form-login').style.display = 'none';
+    document.getElementById('form-nova-senha').style.display = 'flex';
+    document.querySelector('#tela-login .login-sub').textContent = 'Crie sua nova senha';
+    mostrarLogin(true);
+  }
+
+  document.getElementById('form-nova-senha').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const erro = document.getElementById('nova-erro');
+    const botao = document.getElementById('btn-nova-senha');
+    const senha = document.getElementById('nova-senha').value;
+    erro.classList.remove('ativo');
+    if (senha.length < 6) { erro.textContent = 'A senha precisa ter pelo menos 6 caracteres.'; erro.classList.add('ativo'); return; }
+    if (senha !== document.getElementById('nova-senha2').value) { erro.textContent = 'As senhas não são iguais.'; erro.classList.add('ativo'); return; }
+    botao.disabled = true;
+    botao.textContent = 'Salvando...';
+    const { error } = await supabaseClient.auth.updateUser({ password: senha });
+    botao.disabled = false;
+    botao.textContent = 'Salvar nova senha';
+    if (error) {
+      const msg = String(error.message || '').toLowerCase();
+      erro.textContent = msg.includes('different') ? 'A nova senha precisa ser diferente da anterior.' : 'Não foi possível salvar. Peça um novo link e tente de novo.';
+      erro.classList.add('ativo');
+      console.error(error);
+      return;
+    }
+    this.reset();
+    history.replaceState(null, '', location.pathname);
+    alert('Senha alterada com sucesso!');
+    location.reload();
   });
 
   function mensagemErroCadastro(error) {
@@ -2573,8 +2655,10 @@ let compromissosCache = [];
       document.getElementById('btn-sair-landing').style.display = '';
       carregarAcesso();
     }
+    if (temSessao && chegouPorLinkDeSenha) mostrarNovaSenha();
     supabaseClient.auth.onAuthStateChange((evento, sessao) => {
       if (evento === 'SIGNED_OUT') location.reload();
+      if (evento === 'PASSWORD_RECOVERY') mostrarNovaSenha();
       if (evento === 'SIGNED_IN' && sessao) { temSessao = true; carregarAcesso(); }
     });
   })();
