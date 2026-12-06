@@ -441,6 +441,10 @@
   .plano-preco small { font-family: 'Inter', sans-serif; font-size: 11px; font-weight: 600; color: var(--tinta-suave); }
   /* ---- salvar documentos em PDF ---- */
   #area-impressao { display: none; }
+  .logo-previa { display: none; max-width: 220px; max-height: 90px; margin-bottom: 10px; border: 1px dashed var(--borda); border-radius: 8px; padding: 6px; background: #fff; }
+  .logo-acoes { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .logo-acoes .btn-cancelar { width: auto; padding: 8px 14px; font-size: 13px; }
+  .logo-dica { font-size: 12.5px; color: var(--tinta-suave); margin-top: 6px; }
   @media print {
     body.imprimindo { background: #fff; padding: 0; margin: 0; }
     body.imprimindo > *:not(#area-impressao) { display: none !important; }
@@ -448,6 +452,7 @@
     #area-impressao .folha { padding: 24px; break-after: page; }
     #area-impressao .folha:last-child { break-after: auto; }
     #area-impressao .prestador { font-size: 13px; line-height: 1.6; border-bottom: 1px solid #000; padding-bottom: 12px; margin-bottom: 20px; }
+    #area-impressao .logo-doc { display: block; max-height: 70px; max-width: 220px; width: auto; height: auto; margin-bottom: 10px; }
     #area-impressao .clausulas { white-space: pre-wrap; font-size: 14px; line-height: 1.6; margin-top: 20px; }
     #area-impressao h1 { font-size: 24px; margin-bottom: 20px; }
     #area-impressao .folha-lista > * { margin-bottom: 12px; }
@@ -1168,6 +1173,17 @@
         <div class="campo">
           <label for="perfil-cidade">Cidade / UF</label>
           <input type="text" id="perfil-cidade" placeholder="Ex: Planaltina de Goiás - GO">
+        </div>
+      </div>
+      <div class="secao">
+        <div class="secao-titulo">Sua logo</div>
+        <div class="campo">
+          <img id="logo-previa" class="logo-previa" alt="Sua logo">
+          <div class="logo-acoes">
+            <input type="file" id="logo-arquivo" accept="image/png,image/jpeg,image/webp">
+            <button type="button" class="btn-cancelar" id="logo-remover" style="display:none;">Remover logo</button>
+          </div>
+          <div class="logo-dica">Sai no topo dos recibos, contratos e listas em PDF. Use uma imagem PNG ou JPG.</div>
         </div>
       </div>
       <button type="submit" class="btn-salvar">Salvar meus dados</button>
@@ -1955,6 +1971,63 @@ let compromissosCache = [];
   // ======== MEUS DADOS (prestador) ========
   const CAMPOS_PERFIL = ['nome', 'documento', 'telefone', 'endereco', 'cidade'];
   let perfilAtual = null;
+  let logoNova; // undefined = não mexeu; '' = removida; texto = imagem nova
+
+  function mostrarLogoNoModal(src) {
+    const img = document.getElementById('logo-previa');
+    img.style.display = src ? 'block' : 'none';
+    if (src) img.src = src; else img.removeAttribute('src');
+    document.getElementById('logo-remover').style.display = src ? '' : 'none';
+  }
+
+  // reduz a imagem (máx. 400x160) e devolve um texto pequeno para guardar no banco
+  function reduzirImagem(arquivo) {
+    return new Promise((resolve, reject) => {
+      const leitor = new FileReader();
+      leitor.onerror = () => reject(new Error('leitura'));
+      leitor.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('imagem'));
+        img.onload = () => {
+          const escala = Math.min(1, 400 / img.width, 160 / img.height);
+          const c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(img.width * escala));
+          c.height = Math.max(1, Math.round(img.height * escala));
+          const ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0, c.width, c.height);
+          let saida = c.toDataURL('image/png');
+          if (saida.length > 150000) {
+            ctx.globalCompositeOperation = 'destination-over';
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(0, 0, c.width, c.height);
+            saida = c.toDataURL('image/jpeg', 0.85);
+          }
+          resolve(saida);
+        };
+        img.src = leitor.result;
+      };
+      leitor.readAsDataURL(arquivo);
+    });
+  }
+
+  document.getElementById('logo-arquivo').addEventListener('change', async function() {
+    const arq = this.files[0];
+    if (!arq) return;
+    if (!/^image\/(png|jpeg|webp)$/.test(arq.type)) { alert('Use uma imagem PNG ou JPG.'); this.value = ''; return; }
+    if (arq.size > 5 * 1024 * 1024) { alert('Imagem muito grande. Use uma de até 5 MB.'); this.value = ''; return; }
+    try {
+      logoNova = await reduzirImagem(arq);
+      mostrarLogoNoModal(logoNova);
+    } catch (e) {
+      console.error(e);
+      alert('Não foi possível ler essa imagem. Tente outra.');
+    }
+    this.value = '';
+  });
+  document.getElementById('logo-remover').addEventListener('click', function() {
+    logoNova = '';
+    mostrarLogoNoModal('');
+  });
 
   // devolve false se não conseguiu ler o banco
   async function carregarPerfil() {
@@ -1976,6 +2049,8 @@ let compromissosCache = [];
     CAMPOS_PERFIL.forEach(c => {
       document.getElementById('perfil-' + c).value = (perfilAtual && perfilAtual[c]) || '';
     });
+    logoNova = undefined;
+    mostrarLogoNoModal((perfilAtual && perfilAtual.logo) || '');
     abrirModal('perfil');
   }
 
@@ -1983,13 +2058,14 @@ let compromissosCache = [];
     e.preventDefault();
     const dados = {};
     CAMPOS_PERFIL.forEach(c => { dados[c] = document.getElementById('perfil-' + c).value.trim(); });
+    if (logoNova !== undefined) dados.logo = logoNova || null;
     const { error } = await supabaseClient.from('perfis').upsert(dados, { onConflict: 'user_id' });
     if (error) {
       alert('Erro ao salvar seus dados: ' + error.message);
       console.error(error);
       return;
     }
-    perfilAtual = dados;
+    perfilAtual = Object.assign({}, perfilAtual || {}, dados);
     alert('Dados salvos com sucesso!');
     fecharModal('perfil');
   });
@@ -2003,6 +2079,7 @@ let compromissosCache = [];
 
     const eu = perfilAtual || {};
     const prestador = eu.nome ? `<div class="prestador">
+          ${eu.logo ? `<img class="logo-doc" src="${eu.logo}" alt="">` : ''}
           <strong>${esc(eu.nome)}</strong><br>
           ${[eu.documento && 'CPF/CNPJ: ' + eu.documento, eu.telefone].filter(Boolean).map(esc).join(' · ')}<br>
           ${[eu.endereco, eu.cidade].filter(Boolean).map(esc).join(' · ')}
@@ -2030,7 +2107,7 @@ let compromissosCache = [];
       </section>`;
   }
 
-  function abrirImpressao(html) {
+  async function abrirImpressao(html) {
     let area = document.getElementById('area-impressao');
     if (!area) {
       area = document.createElement('div');
@@ -2038,13 +2115,14 @@ let compromissosCache = [];
       document.body.appendChild(area);
     }
     area.innerHTML = html;
+    await Promise.all([...area.querySelectorAll('img')].map(i => i.decode().catch(() => {})));
     document.body.classList.add('imprimindo');
     window.addEventListener('afterprint', () => document.body.classList.remove('imprimindo'), { once: true });
     window.print();
   }
 
   // Salva em PDF a listagem de uma tela, sem os botões
-  function salvarTelaPdf(idLista, nome) {
+  async function salvarTelaPdf(idLista, nome) {
     const lista = document.getElementById(idLista);
     const copia = lista.cloneNode(true);
     copia.removeAttribute('id');
@@ -2055,7 +2133,10 @@ let compromissosCache = [];
     }
     // na tela Financeiro (e outras com totais), leva os totais junto
     const totais = lista.closest('.tela').querySelector('.kpis');
-    abrirImpressao(`<section class="folha-lista"><h1>${nome}</h1>${totais ? totais.outerHTML.replace(/ id="[^"]*"/g, '') : ''}${copia.outerHTML}</section>`);
+    await carregarPerfil();
+    const eu = perfilAtual || {};
+    const topo = (eu.logo || eu.nome) ? `<div class="prestador">${eu.logo ? `<img class="logo-doc" src="${eu.logo}" alt="">` : ''}${eu.nome ? '<strong>' + esc(eu.nome) + '</strong>' : ''}</div>` : '';
+    abrirImpressao(`<section class="folha-lista">${topo}<h1>${nome}</h1>${totais ? totais.outerHTML.replace(/ id="[^"]*"/g, '') : ''}${copia.outerHTML}</section>`);
   }
 
   async function salvarPdf(id) {
