@@ -446,10 +446,12 @@
   .logo-acoes .btn-cancelar { width: auto; padding: 8px 14px; font-size: 13px; }
   .logo-dica { font-size: 12.5px; color: var(--tinta-suave); margin-top: 6px; }
   @media print {
-    body.imprimindo { background: #fff; padding: 0; margin: 0; }
+    @page { margin: 0; }
+    body.imprimindo { background: #fdf8ec; padding: 0; margin: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     body.imprimindo > *:not(#area-impressao) { display: none !important; }
     body.imprimindo #area-impressao { display: block; color: #000; }
-    #area-impressao .folha { padding: 24px; break-after: page; }
+    #area-impressao .folha, #area-impressao .folha-lista { padding: 44px 40px; }
+    #area-impressao .folha { break-after: page; }
     #area-impressao .folha:last-child { break-after: auto; }
     #area-impressao .prestador { font-size: 13px; line-height: 1.6; border-bottom: 1px solid #000; padding-bottom: 12px; margin-bottom: 20px; }
     #area-impressao .logo-doc { display: block; max-height: 70px; max-width: 220px; width: auto; height: auto; margin-bottom: 10px; }
